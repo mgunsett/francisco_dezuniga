@@ -1,9 +1,9 @@
 // Piezas de la sección Highlights: reproductor con portada y adelanto,
-// tarjeta de reel de Instagram, visor del reel y slider mobile.
+// tarjeta de reel (Instagram o video propio), visor del reel y slider.
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { Box, Flex, Text, AspectRatio } from '@chakra-ui/react'
+import { Box, Flex, Text, AspectRatio, Portal } from '@chakra-ui/react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { FiPlay, FiPause, FiMaximize, FiX } from 'react-icons/fi'
+import { FiPlay, FiPause, FiMaximize, FiX, FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { FaInstagram } from 'react-icons/fa'
 import { playerData } from '../../data/playerData'
 import { useT } from '../../i18n'
@@ -217,7 +217,7 @@ export function HighlightPlayer({ player, radius = '16px', showChapters = true, 
 // ── Tarjeta de reel (Instagram) ────────────────────────────────
 export function ReelCard({ video, index = 0, onOpen, tilt = 0, ...rest }) {
   const t = useT()
-  const ready = Boolean(video.instagramId)
+  const ready = Boolean(video.instagramId || video.src)
   return (
     <Box className="reel-card" role="group" cursor={ready ? 'pointer' : 'default'} position="relative"
       onClick={() => ready && onOpen?.(video)} transform={`rotate(${tilt}deg)`} {...rest}>
@@ -231,11 +231,13 @@ export function ReelCard({ video, index = 0, onOpen, tilt = 0, ...rest }) {
             <Text fontFamily="mono" fontSize="9px" letterSpacing="0.24em" textTransform="uppercase"
               bg="rgba(0,0,0,0.5)" backdropFilter="blur(6px)" border="1px solid" borderColor="whiteAlpha.400"
               px="8px" py="4px" borderRadius="5px" color="white">{t(video.category)}</Text>
-            <Flex boxSize="28px" borderRadius="8px" align="center" justify="center" bg="rgba(0,0,0,0.5)"
-              border="1px solid" borderColor="whiteAlpha.400" transition="all 0.3s"
-              _groupHover={ready ? { bg: 'brand.white', color: 'brand.dark' } : {}}>
-              <Box as={FaInstagram} fontSize="14px" />
-            </Flex>
+            {video.instagramId && (
+              <Flex boxSize="28px" borderRadius="8px" align="center" justify="center" bg="rgba(0,0,0,0.5)"
+                border="1px solid" borderColor="whiteAlpha.400" transition="all 0.3s"
+                _groupHover={{ bg: 'brand.white', color: 'brand.dark' }}>
+                <Box as={FaInstagram} fontSize="14px" />
+              </Flex>
+            )}
           </Flex>
           {ready && (
             <Flex position="absolute" inset={0} align="center" justify="center">
@@ -272,6 +274,8 @@ export function ReelModal({ video, onClose }) {
     return () => { l?.start(); window.removeEventListener('keydown', onKey) }
   }, [video, onClose])
   return (
+    // Portal: fuera de la sección, para que el menú fijo no tape el botón de cerrar
+    <Portal>
     <AnimatePresence>
       {video && (
         <MotionBox position="fixed" inset={0} zIndex={2000} bg="rgba(5,6,5,0.94)" backdropFilter="blur(12px)"
@@ -281,30 +285,86 @@ export function ReelModal({ video, onClose }) {
             onClick={onClose} _hover={{ transform: 'rotate(90deg)' }} transition="transform 0.3s">
             <Box as={FiX} fontSize="30px" />
           </Box>
-          <MotionBox w="100%" maxW="400px" borderRadius="16px" overflow="hidden" bg="black"
+          <MotionBox w="100%" maxW={video.src ? 'min(400px, calc((100vh - 140px) * 9 / 16))' : '400px'} borderRadius="16px" overflow="hidden" bg="black"
             initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} onClick={(e) => e.stopPropagation()}>
             <AspectRatio ratio={9 / 16}>
-              <Box as="iframe" src={`https://www.instagram.com/${video.instagramType || 'reel'}/${video.instagramId}/embed`} title={t(video.fullTitle)}
-                border="none" scrolling="no" allowFullScreen
-                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" />
+              {video.src ? (
+                <Box as="video" src={video.src} poster={video.cover} controls autoPlay playsInline aria-label={t(video.fullTitle)} />
+              ) : (
+                <Box as="iframe" src={`https://www.instagram.com/${video.instagramType || 'reel'}/${video.instagramId}/embed`} title={t(video.fullTitle)}
+                  border="none" scrolling="no" allowFullScreen
+                  allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" />
+              )}
             </AspectRatio>
           </MotionBox>
         </MotionBox>
       )}
     </AnimatePresence>
+    </Portal>
   )
 }
 
-// Slider horizontal para mobile (las 3 tarjetas)
-export function ReelSlider({ videos, onOpen }) {
+// ── Slider de reels ────────────────────────────────────────────
+// Desplazamiento nativo (swipe / trackpad) + flechas y barra de avance.
+export function useReelSlider() {
+  const ref = useRef(null)
+  const [pos, setPos] = useState({ start: 0, size: 1 }) // tramo visible, de 0 a 1
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => el.scrollWidth && setPos({ start: el.scrollLeft / el.scrollWidth, size: el.clientWidth / el.scrollWidth })
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', update); ro.disconnect() }
+  }, [])
+
+  const move = (dir) => {
+    const el = ref.current
+    const [a, b] = el.children
+    const step = b ? b.offsetLeft - a.offsetLeft : el.clientWidth
+    el.scrollBy({ left: dir * step, behavior: reduceMotion() ? 'auto' : 'smooth' })
+  }
+  return { ref, pos, move }
+}
+
+// itemWidth y gap deben coincidir con la grilla que lo contiene
+export function ReelSlider({ slider, videos, onOpen, itemWidth, gap, snap = 'start', ...rest }) {
   return (
-    <Flex overflowX="auto" gap={4} mx={-5} px={5} pb={2}
+    <Flex ref={slider.ref} position="relative" overflowX="auto" overflowY="hidden" gap={gap} {...rest}
       sx={{ scrollSnapType: 'x mandatory', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
       {videos.map((v, i) => (
-        <Box key={v.id} flex="0 0 72%" scrollSnapAlign="center">
+        <Box key={v.id} flexShrink={0} w={itemWidth} scrollSnapAlign={snap}>
           <ReelCard video={v} index={i} onOpen={onOpen} />
         </Box>
       ))}
+    </Flex>
+  )
+}
+
+export function ReelSliderNav({ slider, ...rest }) {
+  const t = useT()
+  const { pos, move } = slider
+  const arrow = {
+    as: 'button', type: 'button', boxSize: '44px', borderRadius: 'full', border: '1px solid', borderColor: 'whiteAlpha.400',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'brand.white', transition: 'all 0.3s', flexShrink: 0,
+    _hover: { bg: 'brand.white', color: 'brand.dark' }, _disabled: { opacity: 0.3, pointerEvents: 'none' },
+  }
+  if (pos.size >= 0.999) return null
+  return (
+    <Flex align="center" gap={3} {...rest}>
+      <Box position="relative" flex={1} h="2px" bg="whiteAlpha.200" borderRadius="full" mr={3}>
+        <Box position="absolute" top={0} bottom={0} bg="brand.greenBright" borderRadius="full"
+          style={{ left: `${pos.start * 100}%`, width: `${pos.size * 100}%` }} />
+      </Box>
+      <Box {...arrow} aria-label={t('Videos anteriores')} disabled={pos.start <= 0.005} onClick={() => move(-1)}>
+        <Box as={FiChevronLeft} fontSize="20px" />
+      </Box>
+      <Box {...arrow} aria-label={t('Más videos')} disabled={pos.start + pos.size >= 0.995} onClick={() => move(1)}>
+        <Box as={FiChevronRight} fontSize="20px" />
+      </Box>
     </Flex>
   )
 }

@@ -238,11 +238,18 @@ export default function StatsSection() {
           <PlayerRating value={overall} />
           <Box flex={1} minW={0}>
             <Eyebrow color="brand.white" mb={3}>Perfil</Eyebrow>
-            <Grid templateColumns={{ base: '1fr 1fr', md: '1fr' }} columnGap={6} rowGap={{ base: 4, md: 3 }}>
+            <Grid templateColumns="1fr 1fr" columnGap={6} rowGap={{ base: 4, md: 3 }}>
               {playerData.profile.map((p) => (
-                <Box key={p.label} borderTop="1px solid" borderColor="whiteAlpha.200" pt={2} minW={0}>
+                <Box key={p.label} borderTop="1px solid" borderColor="whiteAlpha.200" pt={2} minW={0}
+                  // mobileOrder: en mobile sube junto a Posición para que pie y mano queden en la misma fila
+                  order={{ base: p.mobileOrder ?? 0, md: 0 }}
+                  // half: comparte fila también en desktop (salvo en lg, donde la columna es muy angosta)
+                  gridColumn={p.half
+                    ? { base: 'auto', lg: '1 / -1', xl: 'auto' }
+                    : { base: p.wide ? '1 / -1' : 'auto', md: '1 / -1' }}>
                   <Eyebrow fontSize="9px" letterSpacing="0.16em">{p.label}</Eyebrow>
                   <Text fontFamily="mono" fontWeight="600" fontSize={{ base: 'sm', lg: 'md' }}>{t(p.value)}</Text>
+                  {p.detail && <Text fontFamily="mono" fontSize="xs" color="brand.gray2">{t(p.detail)}</Text>}
                 </Box>
               ))}
             </Grid>

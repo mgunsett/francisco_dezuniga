@@ -13,6 +13,10 @@ import logoAer from '@assets/academias/logo_aer.webp'
 import logoTocalli from '@assets/academias/logo_tocalli.webp'
 import highlightsVideo from '@assets/videos/highlights.mp4'
 import highlightsPoster from '@assets/highlights_poster.webp'
+import reel1 from '@assets/videos/reel1.mp4'
+import reel1Cover from '@assets/reel1_cover.webp'
+import reel2 from '@assets/videos/reel2.mp4'
+import reel2Cover from '@assets/reel2_cover.webp'
 import listaBuenaFe from '@assets/docs/lista_buena_fe_sudamericana.webp'
 
 import argentina from '@assets/argentina.webp'
@@ -79,14 +83,15 @@ export const playerData = {
 
   // Ficha de perfil (altura y peso ya se muestran en el Hero)
   profile: [
-    { label: 'Posición',      value: 'Arquero' },
-    { label: 'Pie hábil',     value: 'Izquierdo' },
-    { label: 'Mano hábil',    value: 'Derecha' },
-    { label: 'Ojo dominante', value: 'Derecho' },
-    { label: 'Edad',          value: '18 años' },
-    { label: 'Nacimiento',    value: '20 / 03 / 2008' },
+    { label: 'Posición',      value: 'Arquero', mobileOrder: -2 },
+    { label: 'Pie hábil',     value: 'Izquierdo', half: true },
+    { label: 'Mano hábil',    value: 'Derecha', half: true },
+    { label: 'Ojo dominante', value: 'Derecho', mobileOrder: -1 },
+    { label: 'Edad',          value: '18 años', half: true },
+    { label: 'Nacimiento',    value: '20 / 03 / 2008', half: true },
     { label: 'Origen',        value: 'Buenos Aires, Argentina' },
     { label: 'Nacionalidad',  value: 'Argentina · Polaca (UE)' },
+    { label: 'Educación',     value: 'St Andrew’s Scots School', detail: 'Primaria y Secundaria', wide: true },
   ],
 
   // Hitos reales del CV (reemplazan a "última temporada" mientras no haya números)
@@ -141,6 +146,7 @@ export const playerData = {
 
   coaches: [
     { year: '2026', names: 'Gastón "Pato" Romero y Gustavo Ruhl', role: 'Entrenadores de arqueros de Primera · Deportivo Riestra' },
+    { year: '2026', names: 'Arturo Duarte',                        role: 'Entrenador de arqueros de juveniles · Deportivo Riestra' },
     { year: '2025', names: 'Néstor Frutos y Leo Cuerdo',          role: 'Entrenadores de arqueros juveniles · River Plate' },
     { year: '2025', names: 'Fernando Escobar',                     role: 'Entrenador de arqueros Sub-20 · Selección Argentina' },
   ],
@@ -167,10 +173,13 @@ export const playerData = {
   // Videos de Instagram (debajo del video principal).
   // instagramId: código de la publicación. En https://www.instagram.com/reel/DXXXXXXXXXX/ es "DXXXXXXXXXX"
   // instagramType: 'reel' o 'p' según el link (/reel/... o /p/...)
+  // src: video propio (archivo vertical 9:16); se usa en lugar de instagramId
   videos: [
-    { id: 'v1', instagramId: 'DQNKi2eEWAs', instagramType: 'p',    title: 'Primera División', fullTitle: 'Francisco de Zúñiga | Entrenamiento Primera División', category: 'Entrenamiento', cover: fz12 },
-    { id: 'v2', instagramId: 'DXFlI8RkZG2', instagramType: 'reel', title: 'vs Barracas',            fullTitle: 'Francisco de Zúñiga | Partido vs Barracas',            category: 'Partido',       cover: fz08 },
-    { id: 'v3', instagramId: 'DXAqEJQES9Q', instagramType: 'reel', title: 'Entrada en Calor',               fullTitle: 'Francisco de Zúñiga | Entrada en Calor',               category: 'Previa',        cover: fz01 },
+    { id: 'r1', src: reel1, title: 'Mano a mano', fullTitle: 'Francisco de Zúñiga | Mano a mano', category: 'Partido', cover: fz03 },
+    { id: 'v1', instagramId: 'DQNKi2eEWAs', instagramType: 'p', title: 'Primera División', fullTitle: 'Francisco de Zúñiga | Entrenamiento Primera División', category: 'Entrenamiento', cover: fz12 },
+    { id: 'v2', instagramId: 'DXFlI8RkZG2', instagramType: 'reel', title: 'vs Barracas', fullTitle: 'Francisco de Zúñiga | Partido vs Barracas', category: 'Partido', cover: fz08 },
+    { id: 'r2', src: reel2, title: 'Entre arqueros', fullTitle: 'Francisco de Zúñiga | Entre arqueros', category: 'Entrenamiento', cover: fz07 },
+    { id: 'v3', instagramId: 'DXAqEJQES9Q', instagramType: 'reel', title: 'Entrada en Calor', fullTitle: 'Francisco de Zúñiga | Entrada en Calor', category: 'Previa', cover: fz01 },
   ],
 
   gallery: [
